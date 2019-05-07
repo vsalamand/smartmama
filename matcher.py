@@ -31,12 +31,14 @@ measurements = ["gr.", "gr", "g", "g.", "gramme",
                 "boîte", "barquette", "pot", "bâtonnet", "boule", "rouleau"
 ]
 
-quantities = ["½","1½", "⅓", "¼", "un demi", "une demi","un et demi","tiers", "quart","zero","deux","trois","quatre",
-              "cinq", "six", "sept","huit","neuf","dix","onze","douze","treize","quatorze","quinze","seize","dix-sept",
-              "dix-huit","dix-neuf","vingt","trente","quarante","cinquante","soixante","soixante-dix","quatre-vingt",
-              "quatre-vingt-dix","dizaine","une dizaine","douzaine","une douzaine","demi-douzaine","une demi-douzaine","vingtaine","une vingtaine", "trentaine","quarantaine",
-              "cinquantaine","centaine","une centaine", "cent", "un", "une"
-              ]
+quantities = { "½": 0.5, "1/2": 0.5, "1½": 1.5, "1 1/2": 0.5, "⅓": 0.33, "1/3": 0.33, "¼": 0.25, "1/5": 0.2, "¼": 0.25, "un demi": 0.5, "une demi": 0.5,"un et demi": 1.5,
+              "tiers": 0.33, "quart": 0.25, "zero": 0, "deux": 2, "trois": 3, "quatre": 4,"cinq": 5, "six": 6, "sept": 7,
+              "huit": 8, "neuf": 9, "dix": 10, "onze": 11, "douze": 12, "treize": 13, "quatorze": 14, "quinze": 15, "seize": 16,
+              "dix-sept": 17, "dix-huit": 18, "dix-neuf": 19, "vingt": 20, "trente": 30, "quarante": 40, "cinquante": 50,
+              "soixante": 60, "soixante-dix": 70, "quatre-vingt": 80, "quatre-vingt-dix": 90, "dizaine": 10, "une dizaine": 10,
+              "douzaine": 12, "une douzaine": 12, "demi-douzaine": 6, "une demi-douzaine": 6, "vingtaine": 20, "une vingtaine": 20,
+              "trentaine": 30, "quarantaine": 40, "cinquantaine": 50, "centaine": 100, "une centaine": 100, "cent": 100,
+              "un": 1, "une": 1}
 
 char_list = [i for i in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZéèàâêïù▪️"]
 
@@ -59,7 +61,7 @@ def match(recipe):
 
 def match_quantity(data, nlp, doc):
   quantity_phrasematcher = PhraseMatcher(nlp.vocab, attr="LOWER")
-  quantity_patterns = list(nlp.tokenizer.pipe(quantities))
+  quantity_patterns = list(nlp.tokenizer.pipe(list(quantities.keys())))
   quantity_phrasematcher.add("MEASUREMENT_PATTERN", None, *quantity_patterns)
   tokenizer = Tokenizer(nlp.vocab)
 
@@ -75,8 +77,8 @@ def match_quantity(data, nlp, doc):
     if len(matches) > 0:
         for match_id, start, end in matches:
             span = line[start:end]
-            elements.append(span.text)
-        quantity_parser.append(elements[0])
+            elements.append(span.text.lower())
+        quantity_parser.append(float(quantities["{}".format(elements[0])]))
     else:
         matches = quantity_matcher(line)
         elements = []
@@ -84,7 +86,7 @@ def match_quantity(data, nlp, doc):
             for match_id, start, end in matches:
                 span = line[start:end]
                 elements.append(span.text)
-            quantity_parser.append(elements[0])
+            quantity_parser.append(float(elements[0]))
         else:
             strip_line = re.sub("|".join(char_list), "", line.text)
             matches = quantity_matcher(tokenizer(strip_line))
@@ -93,7 +95,7 @@ def match_quantity(data, nlp, doc):
                 for match_id, start, end in matches:
                     span = tokenizer(strip_line)[start:end]
                     elements.append(span.text)
-                quantity_parser.append(elements[0])
+                quantity_parser.append(float(elements[0]))
             else:
                 quantity_parser.append("")
 
