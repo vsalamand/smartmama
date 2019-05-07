@@ -17,19 +17,16 @@ import pdb
 foods = pd.read_csv('food_export.csv')
 foods = foods.name
 
-measurements = ["gr.", "gr", "g", "g.", "gramme",
-                "kg.", "kg", "kilogramme",
-                "mg.", "mg", "miligramme",
-                "ml.", "ml", "mililitre",
-                "cl.", "cl", "centilitre",
-                "l.", "l", "litre",
-                "c. à soupe", "cuillère à soupe", "cs", "cas", "càs", "c. à table", "cuillère à table",
-                "c. à café", "cuillère à café", "cc", "cac", "càc", "c. à thé", "cuillère à thé",
-                "tasse", "bol", "verre", "filet", "zeste",
-                "noisette", "noix", "pincée", "pointe", "poignée",
-                "feuille", "branche", "gousse", "tranche", "cube",
-                "boîte", "barquette", "pot", "bâtonnet", "boule", "rouleau"
-]
+measurements = {"g": ["gr.", "gr", "g", "g.", "gramme"], "kg": ["kg.", "kg", "kilogramme"], "mg": ["mg.", "mg", "miligramme"],
+                "ml": ["ml.", "ml", "mililitre"], "cl": ["cl.", "cl", "centilitre"], "l": ["l.", "l", "litre"],
+                "cuillère à soupe": ["c. à soupe", "cuillère à soupe", "cs", "cas", "càs", "c. à table", "cuillère à table"],
+                "cuillère à café": ["c. à café", "cuillère à café", "cc", "cac", "càc", "c. à thé", "cuillère à thé"],
+                "tasse": ["tasse"], "bol": ["bol"], "verre": ["verre"], "filet": ["filet"], "zeste": ["zeste"], "pièce": ["pièce"],
+                "noisette": ["noisette"], "noix": ["noix"], "pincée": ["pincée"], "pointe":["pointe"], "poignée": ["poignée"],
+                "feuille": ["feuille"], "branche": ["branche"], "gousse": ["gousse"], "tranche": ["tranche"], "cube": ["cube"],
+                "boîte": ["boîte"], "barquette": ["barquette"], "pot": ["pot"], "bâtonnet": ["bâtonnet"], "boule": ["boule"],
+                "rouleau": ["rouleau"]}
+units = [item for sublist in measurements.values() for item in sublist]
 
 quantities = { "½": 0.5, "1/2": 0.5, "1½": 1.5, "1 1/2": 0.5, "⅓": 0.33, "1/3": 0.33, "¼": 0.25, "1/5": 0.2, "¼": 0.25, "un demi": 0.5, "une demi": 0.5,"un et demi": 1.5,
               "tiers": 0.33, "quart": 0.25, "zero": 0, "deux": 2, "trois": 3, "quatre": 4,"cinq": 5, "six": 6, "sept": 7,
@@ -57,6 +54,13 @@ def match(recipe):
   match_unit(data, nlp, doc)
   match_food(data, nlp, doc)
   return data
+
+
+def convert_unit(value):
+  results = []
+  result = [unit for unit, item in measurements.items() if value in item]
+  if len(result) > 0:
+    return result[0]
 
 
 def match_quantity(data, nlp, doc):
@@ -104,7 +108,7 @@ def match_quantity(data, nlp, doc):
 
 def match_unit(data, nlp, doc):
   measurement_matcher = PhraseMatcher(nlp.vocab, attr="LOWER")
-  measurement_patterns = list(nlp.tokenizer.pipe(measurements))
+  measurement_patterns = list(nlp.tokenizer.pipe(list(units)))
   measurement_matcher.add("MEASUREMENT_PATTERN", None, *measurement_patterns)
   tokenizer = Tokenizer(nlp.vocab)
 
@@ -117,8 +121,8 @@ def match_unit(data, nlp, doc):
     if len(matches) > 0:
         for match_id, start, end in matches:
             span = line[start:end]
-            elements.append(span.text)
-        measurement_parser.append(elements[0].lower())
+            elements.append(span.text.lower())
+        measurement_parser.append(convert_unit(elements[0]))
     else:
         text_blob_object = TextBlob(line.text)
         singular_line = ' '.join(text_blob_object.words.singularize())
@@ -126,16 +130,16 @@ def match_unit(data, nlp, doc):
         if len(matches) > 0:
             for match_id, start, end in matches:
                 span = tokenizer(singular_line)[start:end]
-                elements.append(span.text)
-            measurement_parser.append(elements[0].lower())
+                elements.append(span.text.lower())
+            measurement_parser.append(convert_unit(elements[0]))
         else:
             plural_line = ' '.join(text_blob_object.words.pluralize())
             matches = measurement_matcher(tokenizer(plural_line))
             if len(matches) > 0:
                 for match_id, start, end in matches:
                     span = tokenizer(plural_line)[start:end]
-                    elements.append(span.text)
-                measurement_parser.append(elements[0].lower())
+                    elements.append(span.text.lower())
+                measurement_parser.append(convert_unit(elements[0]))
             else:
                  measurement_parser.append("")
 
