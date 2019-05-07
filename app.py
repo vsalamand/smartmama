@@ -1,0 +1,30 @@
+from flask import Flask, url_for, request, jsonify, render_template
+import requests
+import json
+import pdb
+from matcher import match
+
+app = Flask(__name__)
+
+
+@app.route("/")
+def index():
+  return "hello world of mama intelligence and genius !"
+
+
+
+@app.route('/api/v1/parse/recipe', methods=['GET'])
+def recipe():
+  if 'id' in request.args:
+      id = int(request.args['id'])
+  else:
+      return "Error: No id field provided. Please specify an id."
+  data = requests.get('https://www.foodmama.fr/api/v1/get_recipe?id={}'.format(id)).content
+  recipe = json.loads(data)
+  results = match(recipe).to_json(orient='records')
+  return render_template('parser.html', results=results)
+
+
+
+if __name__ == '__main__':
+  app.run(debug=True)
