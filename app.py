@@ -1,4 +1,4 @@
-from flask import Flask, url_for, request, jsonify, render_template
+from flask import Flask, url_for, request, jsonify, render_template, make_response
 import requests
 import json
 import pdb
@@ -21,8 +21,8 @@ def recipe():
       return "Error: No id field provided. Please specify an id."
   data = requests.get('https://www.foodmama.fr/api/v1/get_recipe?id={}'.format(id)).content
   recipe = json.loads(data)
-  results = match(recipe).to_json(orient='records')
-  return render_template('parser.html', results=results)
+  results = match(recipe).to_dict(orient='records')
+  return make_response(jsonify(results), 201)
 
 
 
