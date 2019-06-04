@@ -21,7 +21,7 @@ def get_foods():
   foods = json.loads(foods)
   return foods['foods']
 
-def get_units():
+def get_units_dictionnary():
   units = requests.get('https://aabcd579.ngrok.io/api/v1/get_units').content
   units = json.loads(units)
   units = units['units']
@@ -34,7 +34,7 @@ def get_units():
   units_dict['l'] = ["l", "l.", "litre"]
   units_dict['cuillère à soupe'] = ["cuillère à soupe", "c. à soupe", "cs", "cas", "càs", "c. à table", "cuillère à table", "c. à s."]
   units_dict['cuillère à café'] = ["cuillère à café", "c. à café", "cc", "cac", "càc", "c. à thé", "cuillère à thé", "c. à c."]
-  return [item for sublist in units_dict.values() for item in sublist]
+  return units_dict
 
 def get_quantities():
   return { "1/2": 0.5, "½": 0.5, "1½": 1.5, "1 1/2": 0.5, "⅓": 0.33, "1/3": 0.33, "1/4": 0.25, "¼": 0.25, "1/5": 0.2, "¼": 0.25, "un demi": 0.5, "une demi": 0.5,"un et demi": 1.5,
@@ -46,9 +46,12 @@ def get_quantities():
               "trentaine": 30, "quarantaine": 40, "cinquantaine": 50, "centaine": 100, "une centaine": 100, "cent": 100,
               "un": 1, "une": 1}
 
-def get_char_list():
-  return [i for i in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZéèàâêïù▪️"]
 
+# def convert_unit(value):
+#   results = []
+#   result = [unit for unit, item in units_dict.items() if value in item]
+#   if len(result) > 0:
+#     return result[0]
 
 def match(recipe):
   ingredients = recipe['ingredients'].split("\r\n")
@@ -58,26 +61,21 @@ def match(recipe):
   data['unit_match'] = ""
   data['food_match'] = ""
 
+  foods = get_foods()
+  quantities = get_quantities()
+  char_list = [i for i in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZéèàâêïù▪️"]
+
   nlp = French()
   doc = list(nlp.pipe(data.ingredients))
   tokenizer = Tokenizer(nlp.vocab)
 
-  match_food(data, nlp, doc, tokenizer)
-  match_quantity(data, nlp, doc, tokenizer)
+  match_food(data, nlp, doc, tokenizer, foods)
+  match_quantity(data, nlp, doc, tokenizer, quantities, char_list)
   match_unit(data, nlp, doc, tokenizer)
   return data
 
 
-def convert_unit(value):
-  results = []
-  result = [unit for unit, item in units_dict.items() if value in item]
-  if len(result) > 0:
-    return result[0]
-
-
-def match_quantity(data, nlp, doc, tokenizer):
-  quantities = get_quantities()
-  char_list = get_char_list()
+def match_quantity(data, nlp, doc, tokenizer, quantities, char_list):
   quantity_phrasematcher = PhraseMatcher(nlp.vocab, attr="LOWER")
   quantity_patterns = list(nlp.tokenizer.pipe(list(quantities.keys())))
   quantity_phrasematcher.add("QUANTITY_PATTERN", None, *quantity_patterns)
@@ -138,7 +136,9 @@ def match_quantity(data, nlp, doc, tokenizer):
 
 
 def match_unit(data, nlp, doc, tokenizer):
-  units = get_units()
+  units_dict = get_units_dictionnary()
+  units = [item for sublist in units_dict.values() for item in sublist]
+
   measurement_matcher = PhraseMatcher(nlp.vocab, attr="LOWER")
   measurement_patterns = list(nlp.tokenizer.pipe(list(units)))
   measurement_matcher.add("MEASUREMENT_PATTERN", None, *measurement_patterns)
@@ -155,7 +155,8 @@ def match_unit(data, nlp, doc, tokenizer):
             span = line[start:end]
             elements.append(span.text.lower())
         try:
-          measurement_parser.append(convert_unit(elements[0]))
+          conversion = [unit for unit, item in units_dict.items() if elements[0] in item]
+          measurement_parser.append(conversion[0])
         except:
           measurement_parser.append("")
     else:
@@ -167,7 +168,8 @@ def match_unit(data, nlp, doc, tokenizer):
               span = tokenizer(singular_line)[start:end]
               elements.append(span.text.lower())
           try:
-            measurement_parser.append(convert_unit(elements[0]))
+            conversion = [unit for unit, item in units_dict.items() if elements[0] in item]
+            measurement_parser.append(conversion[0])
           except:
             measurement_parser.append("")
       else:
@@ -178,7 +180,8 @@ def match_unit(data, nlp, doc, tokenizer):
                   span = tokenizer(plural_line)[start:end]
                   elements.append(span.text.lower())
               try:
-                measurement_parser.append(convert_unit(elements[0]))
+                conversion = [unit for unit, item in units_dict.items() if elements[0] in item]
+                measurement_parser.append(conversion[0])
               except:
                 measurement_parser.append("")
           else:
@@ -194,8 +197,7 @@ def match_unit(data, nlp, doc, tokenizer):
   data['unit_match'] = measurement_parser
 
 
-def match_food(data, nlp, doc, tokenizer):
-  foods = get_foods()
+def match_food(data, nlp, doc, tokenizer, foods):
   matcher = PhraseMatcher(nlp.vocab, attr="LOWER")
   patterns = list(nlp.tokenizer.pipe(foods))
   matcher.add("FOOD_PATTERN", None, *patterns)
