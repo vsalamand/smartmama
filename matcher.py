@@ -17,12 +17,12 @@ import requests
 import json
 
 def get_foods():
-  foods = requests.get('http://localhost:3000/api/v1/get_foods').content
+  foods = requests.get('https://aabcd579.ngrok.io/api/v1/get_foods').content
   foods = json.loads(foods)
   return foods['foods']
 
 def get_units():
-  units = requests.get('http://localhost:3000/api/v1/get_units').content
+  units = requests.get('https://aabcd579.ngrok.io/api/v1/get_units').content
   units = json.loads(units)
   units = units['units']
   units_dict = {unit: [unit] for unit in units}
