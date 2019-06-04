@@ -15,25 +15,29 @@ import pdb
 
 import requests
 import json
-foods = requests.get('http://localhost:3000/api/v1/get_foods').content
-foods = json.loads(foods)
-foods = foods['foods']
 
-units = requests.get('http://localhost:3000/api/v1/get_units').content
-units = json.loads(units)
-units = units['units']
-units_dict = {unit: [unit] for unit in units}
-units_dict['g'] = ["g","gr.", "gr", "g.", "gramme"]
-units_dict['kg'] = ["kg", "kg.", "kilogramme"]
-units_dict['mg'] = ["mg", "mg.", "miligramme"]
-units_dict['ml'] = ["ml", "ml.", "mililitre"]
-units_dict['cl'] = ["cl", "cl.", "centilitre"]
-units_dict['l'] = ["l", "l.", "litre"]
-units_dict['cuillère à soupe'] = ["cuillère à soupe", "c. à soupe", "cs", "cas", "càs", "c. à table", "cuillère à table", "c. à s."]
-units_dict['cuillère à café'] = ["cuillère à café", "c. à café", "cc", "cac", "càc", "c. à thé", "cuillère à thé", "c. à c."]
-units = [item for sublist in units_dict.values() for item in sublist]
+def get_foods():
+  foods = requests.get('http://localhost:3000/api/v1/get_foods').content
+  foods = json.loads(foods)
+  return foods['foods']
 
-quantities = { "1/2": 0.5, "½": 0.5, "1½": 1.5, "1 1/2": 0.5, "⅓": 0.33, "1/3": 0.33, "1/4": 0.25, "¼": 0.25, "1/5": 0.2, "¼": 0.25, "un demi": 0.5, "une demi": 0.5,"un et demi": 1.5,
+def get_units():
+  units = requests.get('http://localhost:3000/api/v1/get_units').content
+  units = json.loads(units)
+  units = units['units']
+  units_dict = {unit: [unit] for unit in units}
+  units_dict['g'] = ["g","gr.", "gr", "g.", "gramme"]
+  units_dict['kg'] = ["kg", "kg.", "kilogramme"]
+  units_dict['mg'] = ["mg", "mg.", "miligramme"]
+  units_dict['ml'] = ["ml", "ml.", "mililitre"]
+  units_dict['cl'] = ["cl", "cl.", "centilitre"]
+  units_dict['l'] = ["l", "l.", "litre"]
+  units_dict['cuillère à soupe'] = ["cuillère à soupe", "c. à soupe", "cs", "cas", "càs", "c. à table", "cuillère à table", "c. à s."]
+  units_dict['cuillère à café'] = ["cuillère à café", "c. à café", "cc", "cac", "càc", "c. à thé", "cuillère à thé", "c. à c."]
+  return [item for sublist in units_dict.values() for item in sublist]
+
+def get_quantities():
+  return { "1/2": 0.5, "½": 0.5, "1½": 1.5, "1 1/2": 0.5, "⅓": 0.33, "1/3": 0.33, "1/4": 0.25, "¼": 0.25, "1/5": 0.2, "¼": 0.25, "un demi": 0.5, "une demi": 0.5,"un et demi": 1.5,
               "tiers": 0.33, "quart": 0.25, "zero": 0, "deux": 2, "trois": 3, "quatre": 4,"cinq": 5, "six": 6, "sept": 7,
               "huit": 8, "neuf": 9, "dix": 10, "onze": 11, "douze": 12, "treize": 13, "quatorze": 14, "quinze": 15, "seize": 16,
               "dix-sept": 17, "dix-huit": 18, "dix-neuf": 19, "vingt": 20, "trente": 30, "quarante": 40, "cinquante": 50,
@@ -42,7 +46,8 @@ quantities = { "1/2": 0.5, "½": 0.5, "1½": 1.5, "1 1/2": 0.5, "⅓": 0.33, "1/
               "trentaine": 30, "quarantaine": 40, "cinquantaine": 50, "centaine": 100, "une centaine": 100, "cent": 100,
               "un": 1, "une": 1}
 
-char_list = [i for i in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZéèàâêïù▪️"]
+def get_char_list():
+  return [i for i in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZéèàâêïù▪️"]
 
 
 def match(recipe):
@@ -71,6 +76,8 @@ def convert_unit(value):
 
 
 def match_quantity(data, nlp, doc, tokenizer):
+  quantities = get_quantities()
+  char_list = get_char_list()
   quantity_phrasematcher = PhraseMatcher(nlp.vocab, attr="LOWER")
   quantity_patterns = list(nlp.tokenizer.pipe(list(quantities.keys())))
   quantity_phrasematcher.add("QUANTITY_PATTERN", None, *quantity_patterns)
@@ -131,6 +138,7 @@ def match_quantity(data, nlp, doc, tokenizer):
 
 
 def match_unit(data, nlp, doc, tokenizer):
+  units = get_units()
   measurement_matcher = PhraseMatcher(nlp.vocab, attr="LOWER")
   measurement_patterns = list(nlp.tokenizer.pipe(list(units)))
   measurement_matcher.add("MEASUREMENT_PATTERN", None, *measurement_patterns)
@@ -187,6 +195,7 @@ def match_unit(data, nlp, doc, tokenizer):
 
 
 def match_food(data, nlp, doc, tokenizer):
+  foods = get_foods()
   matcher = PhraseMatcher(nlp.vocab, attr="LOWER")
   patterns = list(nlp.tokenizer.pipe(foods))
   matcher.add("FOOD_PATTERN", None, *patterns)
