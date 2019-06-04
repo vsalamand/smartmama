@@ -29,8 +29,8 @@ units_dict['mg'] = ["mg", "mg.", "miligramme"]
 units_dict['ml'] = ["ml", "ml.", "mililitre"]
 units_dict['cl'] = ["cl", "cl.", "centilitre"]
 units_dict['l'] = ["l", "l.", "litre"]
-units_dict['cuillère à soupe'] = ["cuillère à soupe", "c. à soupe", "cs", "cas", "càs", "c. à table", "cuillère à table"]
-units_dict['cuillère à café'] = ["cuillère à café", "c. à café", "cc", "cac", "càc", "c. à thé", "cuillère à thé"]
+units_dict['cuillère à soupe'] = ["cuillère à soupe", "c. à soupe", "cs", "cas", "càs", "c. à table", "cuillère à table", "c. à s."]
+units_dict['cuillère à café'] = ["cuillère à café", "c. à café", "cc", "cac", "càc", "c. à thé", "cuillère à thé", "c. à c."]
 units = [item for sublist in units_dict.values() for item in sublist]
 
 quantities = { "1/2": 0.5, "½": 0.5, "1½": 1.5, "1 1/2": 0.5, "⅓": 0.33, "1/3": 0.33, "1/4": 0.25, "¼": 0.25, "1/5": 0.2, "¼": 0.25, "un demi": 0.5, "une demi": 0.5,"un et demi": 1.5,
@@ -55,9 +55,11 @@ def match(recipe):
 
   nlp = French()
   doc = list(nlp.pipe(data.ingredients))
-  match_quantity(data, nlp, doc)
-  match_unit(data, nlp, doc)
-  match_food(data, nlp, doc)
+  tokenizer = Tokenizer(nlp.vocab)
+
+  match_food(data, nlp, doc, tokenizer)
+  match_quantity(data, nlp, doc, tokenizer)
+  match_unit(data, nlp, doc, tokenizer)
   return data
 
 
@@ -68,11 +70,10 @@ def convert_unit(value):
     return result[0]
 
 
-def match_quantity(data, nlp, doc):
+def match_quantity(data, nlp, doc, tokenizer):
   quantity_phrasematcher = PhraseMatcher(nlp.vocab, attr="LOWER")
   quantity_patterns = list(nlp.tokenizer.pipe(list(quantities.keys())))
   quantity_phrasematcher.add("QUANTITY_PATTERN", None, *quantity_patterns)
-  tokenizer = Tokenizer(nlp.vocab)
 
   quantity_matcher = Matcher(nlp.vocab)
   quantity_pattern = [{"LIKE_NUM": True}]
@@ -129,17 +130,17 @@ def match_quantity(data, nlp, doc):
   data['quantity_match'] = quantity_parser
 
 
-def match_unit(data, nlp, doc):
+def match_unit(data, nlp, doc, tokenizer):
   measurement_matcher = PhraseMatcher(nlp.vocab, attr="LOWER")
   measurement_patterns = list(nlp.tokenizer.pipe(list(units)))
   measurement_matcher.add("MEASUREMENT_PATTERN", None, *measurement_patterns)
-  tokenizer = Tokenizer(nlp.vocab)
 
   measurement_parser = []
 
-  for line in doc:
+  for i in range(len(doc)):
     elements = []
-    line = tokenizer(re.sub('[0-9]', ' ', line.text))
+    line = data['ingredients'][i].replace(data['food_match'][i],'')
+    line = tokenizer(re.sub('[0-9]', ' ', line))
     matches = measurement_matcher(line)
     if len(matches) > 0:
         for match_id, start, end in matches:
@@ -178,11 +179,10 @@ def match_unit(data, nlp, doc):
   data['unit_match'] = measurement_parser
 
 
-def match_food(data, nlp, doc):
+def match_food(data, nlp, doc, tokenizer):
   matcher = PhraseMatcher(nlp.vocab, attr="LOWER")
   patterns = list(nlp.tokenizer.pipe(foods))
   matcher.add("FOOD_PATTERN", None, *patterns)
-  tokenizer = Tokenizer(nlp.vocab)
 
   food_parser = []
   for line in doc:
