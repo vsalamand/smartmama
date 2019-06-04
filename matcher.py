@@ -174,7 +174,14 @@ def match_unit(data, nlp, doc, tokenizer):
               except:
                 measurement_parser.append("")
           else:
-               measurement_parser.append("")
+            ratios = process.extractOne(line.text.lower(), units)
+            if len(ratios) > 0 and ratios[1] > 85:
+              try:
+                measurement_parser.append(ratios[0])
+              except:
+                measurement_parser.append("")
+            else:
+                 measurement_parser.append("")
 
   data['unit_match'] = measurement_parser
 
