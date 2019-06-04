@@ -6,6 +6,7 @@ cymem==2.0.2
 Flask==1.0.2
 fr-core-news-sm==2.1.0
 fuzzywuzzy==0.17.0
+gunicorn==19.9.0
 idna==2.8
 itsdangerous==1.1.0
 Jinja2==2.10.1
