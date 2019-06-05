@@ -186,7 +186,7 @@ def match_unit(data, nlp, doc, tokenizer):
                 measurement_parser.append("")
           else:
             ratios = process.extractOne(line.text.lower(), units)
-            if len(ratios) > 0 and ratios[1] > 85:
+            if len(ratios) > 0 and ratios[1] > 88:
               try:
                 measurement_parser.append(ratios[0])
               except:
@@ -239,7 +239,7 @@ def match_food(data, nlp, doc, tokenizer, foods):
             food_parser.append("Not found")
         else:
           ratios = process.extractOne(line.text.lower(), foods)
-          if len(ratios) > 0 and ratios[1] > 90:
+          if len(ratios) > 0 and ratios[1] > 89:
             try:
               food_parser.append(ratios[0])
             except:
