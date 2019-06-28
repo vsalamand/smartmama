@@ -20,7 +20,7 @@ def recipe():
       id = int(request.args['id'])
   else:
       return "Error: No id field provided. Please specify an id."
-  data = requests.get('https://aabcd579.ngrok.io/api/v1/get_recipe?id={}'.format(id)).content
+  data = requests.get('https://www.foodmama.fr/api/v1/get_recipe?id={}'.format(id)).content
   recipe = json.loads(data)
   results = match(recipe).to_dict(orient='records')
   return make_response(jsonify(results), 201)
