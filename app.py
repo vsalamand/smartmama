@@ -4,6 +4,8 @@ import json
 import pdb
 import os
 from matcher import match
+from gensim.models import Word2Vec
+import pickle
 
 app = Flask(__name__)
 
@@ -24,6 +26,26 @@ def recipe():
   recipe = json.loads(data)
   results = match(recipe).to_dict(orient='records')
   return make_response(jsonify(results), 201)
+
+
+
+@app.route('/api/v1/predict', methods=['GET'])
+def predict():
+  if 'item' in request.args:
+      items = request.args.getlist('item')
+  else:
+      return make_response(jsonify("Error: No items provided. Please specify one or more items."), 201)
+
+  w2v_model = pickle.load(open("model.pkl","rb"))
+  data = w2v_model.wv.most_similar(positive=items, negative=None, topn=10, restrict_vocab=None, indexer=None)
+  suggested_foods = []
+  for foods in data:
+      food = {
+          "name": foods[0],
+          "score": foods[1]
+      }
+      suggested_foods.append(food)
+  return make_response(jsonify(suggested_foods), 201)
 
 
 
