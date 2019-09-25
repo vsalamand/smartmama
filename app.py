@@ -45,6 +45,9 @@ def predict():
           "score": foods[1]
       }
       suggested_foods.append(food)
+
+  del w2v_model
+
   return make_response(jsonify(suggested_foods), 201)
 
 
