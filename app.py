@@ -39,9 +39,13 @@ def predict():
   w2v_model = pickle.load(open("model.pkl","rb"))
 
   # filter items not in vocab to prevent KeyError not in vocabulary
-  items = filter(lambda x: x in w2v_model.wv.vocab, items)
+  items = list(filter(lambda x: x in w2v_model.wv.vocab, items))
 
-  data = w2v_model.wv.most_similar(positive=items, negative=None, topn=30, restrict_vocab=None, indexer=None)
+  try:
+      data = w2v_model.wv.most_similar(positive=items, topn=30, restrict_vocab=None, indexer=None)
+  except ValueError:
+      return make_response(jsonify("Error: Item not in vocabulary"), 201)
+
   suggested_foods = []
   for foods in data:
       food = {
