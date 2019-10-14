@@ -4,6 +4,7 @@ import json
 import pdb
 import os
 from matcher import match
+from parser import parse
 from gensim.models import Word2Vec
 import pickle
 
@@ -15,6 +16,14 @@ def index():
   return "hello world of mama intelligence and genius !"
 
 
+@app.route('/api/v1/parse/item', methods=['GET'])
+def item():
+  if 'query' in request.args:
+      query = request.args['query']
+  else:
+      return "Error: No query field provided. Please specify a query."
+  results = parse(query).to_dict(orient='records')
+  return make_response(jsonify(results), 201)
 
 @app.route('/api/v1/parse/recipe', methods=['GET'])
 def recipe():
@@ -43,7 +52,9 @@ def predict():
 
   try:
       data = w2v_model.wv.most_similar(positive=items, topn=30, restrict_vocab=None, indexer=None)
+      del w2v_model
   except ValueError:
+      del w2v_model
       return make_response(jsonify("Error: Item not in vocabulary"), 201)
 
   suggested_foods = []
@@ -53,8 +64,6 @@ def predict():
           "score": foods[1]
       }
       suggested_foods.append(food)
-
-  del w2v_model
 
   return make_response(jsonify(suggested_foods), 201)
 
