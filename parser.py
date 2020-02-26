@@ -47,8 +47,8 @@ def get_quantities():
               "un": 1, "une": 1}
 
 
-def parse(item):
-  data = pd.DataFrame([item], columns=['ingredients'])
+def parse(items):
+  data = pd.DataFrame(items, columns=['ingredients'])
   data['ingredients'] = data['ingredients'].str.replace("’","'")
   data['quantity_match'] = ""
   data['unit_match'] = ""

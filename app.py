@@ -16,13 +16,14 @@ def index():
   return "hello world of mama intelligence and genius !"
 
 
-@app.route('/api/v1/parse/item', methods=['GET'])
-def item():
+@app.route('/api/v1/parse/items', methods=['GET'])
+def items():
   if 'query' in request.args:
-      query = request.args['query']
+      queries = request.args.getlist('query')
   else:
       return "Error: No query field provided. Please specify a query."
-  results = parse(query).to_dict(orient='records')
+
+  results = parse(queries).to_dict(orient='records')
   return make_response(jsonify(results), 201)
 
 @app.route('/api/v1/parse/recipe', methods=['GET'])
@@ -32,6 +33,7 @@ def recipe():
   else:
       return "Error: No id field provided. Please specify an id."
   data = requests.get('https://www.foodmama.fr/api/v1/get_recipe?id={}'.format(id)).content
+  # data = requests.get('http://localhost:3000/api/v1/get_recipe?id={}'.format(id)).content
   recipe = json.loads(data)
   results = match(recipe).to_dict(orient='records')
   return make_response(jsonify(results), 201)
