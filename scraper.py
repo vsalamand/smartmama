@@ -48,13 +48,14 @@ def get_recipeYield(recipe):
 def get_recipeInsctructions(recipe):
   try:
     if isinstance(recipe.iloc[0].recipeInstructions[0], str):
-      pass
+      recipe.recipeInstructions = recipe.recipeInstructions.apply(lambda x : html.unescape(x))
     elif "itemListElement" in recipe.recipeInstructions[0][0]:
       recipe.loc[:,'recipeInstructions'] = recipe.recipeInstructions.apply(lambda x: [child['text'] for elem in x for child in elem['itemListElement']])
+      recipe.recipeInstructions = recipe.recipeInstructions.apply(lambda x : [html.unescape(el) for el in x])
     else:
       recipe.loc[:,'recipeInstructions'] = recipe.recipeInstructions.apply(lambda x: [d['text'] for d in x if 'text' in d])
+      recipe.recipeInstructions = recipe.recipeInstructions.apply(lambda x : [html.unescape(el) for el in x])
 
-    recipe.recipeInstructions = recipe.recipeInstructions.apply(lambda x : [html.unescape(el) for el in x])
 
   except:
     pass
