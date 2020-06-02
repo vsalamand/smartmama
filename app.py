@@ -5,6 +5,7 @@ import pdb
 import os
 from matcher import match
 from parser import parse
+from scraper import scrape_recipe
 from gensim.models import Word2Vec
 import pickle
 
@@ -69,6 +70,19 @@ def predict():
 
   return make_response(jsonify(suggested_foods), 201)
 
+
+@app.route('/api/v1/scrape', methods=['GET'])
+def scrape():
+  if 'link' in request.args:
+      link = request.args['link']
+  else:
+      return "Error: No link field provided. Please specify a link."
+  try:
+    results = scrape_recipe(link).to_dict(orient='records')
+    return make_response(jsonify(results), 201)
+     # json_response = json.dumps(results)
+  except:
+    return make_response(jsonify("Website is not supported."), 201)
 
 
 if __name__ == '__main__':
