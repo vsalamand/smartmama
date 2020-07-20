@@ -12,7 +12,6 @@ from fuzzywuzzy import fuzz
 from fuzzywuzzy import process
 import re
 import pdb
-
 import requests
 import json
 
@@ -32,8 +31,8 @@ def get_units_dictionnary():
   units_dict['ml'] = ["ml", "ml.", "mililitre"]
   units_dict['cl'] = ["cl", "cl.", "centilitre"]
   units_dict['l'] = ["l", "l.", "litre"]
-  units_dict['cuillère à soupe'] = ["cuillère à soupe", "c. à soupe", "cs", "cas", "càs", "c. à table", "cuillère à table", "c. à s."]
-  units_dict['cuillère à café'] = ["cuillère à café", "c. à café", "cc", "cac", "càc", "c. à thé", "cuillère à thé", "c. à c."]
+  units_dict['cuillère à soupe'] = ["cuillère à soupe", "c. à soupe", "cuillère(s) à soupe", "cs", "cas", "càs", "c. à table", "cuillère à table", "c. à s."]
+  units_dict['cuillère à café'] = ["cuillère à café", "c. à café", "cuillère(s) à café", "cc", "cac", "càc", "c. à thé", "cuillère à thé", "c. à c."]
   return units_dict
 
 def get_quantities():
@@ -72,8 +71,17 @@ def match(recipe):
   match_food(data, nlp, doc, tokenizer, foods)
   match_quantity(data, nlp, doc, tokenizer, quantities, char_list)
   match_unit(data, nlp, doc, tokenizer)
+  clean_item(data, nlp, doc, tokenizer)
   return data
 
+def clean_item(data, nlp, doc, tokenizer):
+  units_dict = get_units_dictionnary()
+  units = [item for sublist in units_dict.values() for item in sublist]
+
+  for line in doc:
+    clean_stopwords_digits = [t.text for t in line if not t.is_stop if t.is_alpha]
+    clean_units = [t for t in clean_stopwords_digits if t not in units]
+    data['clean_item'] = " ".join(clean_units)
 
 def match_quantity(data, nlp, doc, tokenizer, quantities, char_list):
   quantity_phrasematcher = PhraseMatcher(nlp.vocab, attr="LOWER")
@@ -147,7 +155,8 @@ def match_unit(data, nlp, doc, tokenizer):
 
   for i in range(len(doc)):
     elements = []
-    line = data['ingredients'][i].replace(data['food_match'][i],'')
+    # line = data['ingredients'][i].replace(data['food_match'][i],'')
+    line = data['ingredients'][i]
     line = tokenizer(re.sub('[0-9]', ' ', line))
     matches = measurement_matcher(line)
     if len(matches) > 0:
