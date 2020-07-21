@@ -63,20 +63,24 @@ def parse(items):
   doc = list(nlp.pipe(data.ingredients))
   tokenizer = Tokenizer(nlp.vocab)
 
-  match_food(data, nlp, doc, tokenizer, foods)
-  match_quantity(data, nlp, doc, tokenizer, quantities, char_list)
-  match_unit(data, nlp, doc, tokenizer)
-  clean_item(data, nlp, doc, tokenizer)
-  return data
-
-def clean_item(data, nlp, doc, tokenizer):
   units_dict = get_units_dictionnary()
   units = [item for sublist in units_dict.values() for item in sublist]
 
+  match_food(data, nlp, doc, tokenizer, foods)
+  match_quantity(data, nlp, doc, tokenizer, quantities, char_list)
+  match_unit(data, nlp, doc, tokenizer, units)
+  clean_item(data, nlp, doc, tokenizer, units)
+  return data
+
+def clean_item(data, nlp, doc, tokenizer, units):
+  filtered_units = [item for item in units if len(item) > 5]
+
   for line in doc:
+    remove_long_unit_names = re.sub(r'|'.join(map(re.escape, filtered_units)), '', line.text)
     clean_stopwords_digits = [t.text for t in line if not t.is_stop if t.is_alpha]
     clean_units = [t for t in clean_stopwords_digits if t not in units]
-    data['clean_item'] = " ".join(clean_units)
+    clean_line = [x for x in clean_units if x in remove_long_unit_names.split(" ")]
+    data['clean_item'] = " ".join(clean_line)
 
 
 def match_quantity(data, nlp, doc, tokenizer, quantities, char_list):
@@ -139,10 +143,7 @@ def match_quantity(data, nlp, doc, tokenizer, quantities, char_list):
   data['quantity_match'] = quantity_parser
 
 
-def match_unit(data, nlp, doc, tokenizer):
-  units_dict = get_units_dictionnary()
-  units = [item for sublist in units_dict.values() for item in sublist]
-
+def match_unit(data, nlp, doc, tokenizer, units):
   measurement_matcher = PhraseMatcher(nlp.vocab, attr="LOWER")
   measurement_patterns = list(nlp.tokenizer.pipe(list(units)))
   measurement_matcher.add("MEASUREMENT_PATTERN", None, *measurement_patterns)
