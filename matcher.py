@@ -84,7 +84,8 @@ def clean_item(data, nlp, doc, tokenizer, units):
     remove_long_unit_names = re.sub(r'|'.join(map(re.escape, filtered_units)), '', line.text)
     clean_stopwords_digits = [t.text for t in line if not t.is_stop if t.is_alpha]
     clean_units = [t for t in clean_stopwords_digits if t not in units]
-    clean_line = [x for x in clean_units if x in remove_long_unit_names.split(" ")]
+    # clean_line = [x for x in clean_units if x in remove_long_unit_names.split(" ")]
+    clean_line = [x for x in clean_units if x in clean_stopwords_digits]
     data['clean_item'] = " ".join(clean_line)
 
 
@@ -166,8 +167,8 @@ def match_unit(data, nlp, doc, tokenizer, units):
             span = line[start:end]
             elements.append(span.text.lower())
         try:
-          conversion = [unit for unit, item in units_dict.items() if elements[0] in item]
-          measurement_parser.append(conversion[0])
+          # conversion = [unit for unit, item in units_dict.items() if elements[0] in item]
+          measurement_parser.append(elements[0])
         except:
           measurement_parser.append("")
     else:
@@ -179,8 +180,8 @@ def match_unit(data, nlp, doc, tokenizer, units):
               span = tokenizer(singular_line)[start:end]
               elements.append(span.text.lower())
           try:
-            conversion = [unit for unit, item in units_dict.items() if elements[0] in item]
-            measurement_parser.append(conversion[0])
+            # conversion = [unit for unit, item in units_dict.items() if elements[0] in item]
+            measurement_parser.append(elements[0])
           except:
             measurement_parser.append("")
       else:
@@ -191,8 +192,8 @@ def match_unit(data, nlp, doc, tokenizer, units):
                   span = tokenizer(plural_line)[start:end]
                   elements.append(span.text.lower())
               try:
-                conversion = [unit for unit, item in units_dict.items() if elements[0] in item]
-                measurement_parser.append(conversion[0])
+                # conversion = [unit for unit, item in units_dict.items() if elements[0] in item]
+                measurement_parser.append(elements[0])
               except:
                 measurement_parser.append("")
           else:
@@ -249,14 +250,15 @@ def match_food(data, nlp, doc, tokenizer, foods):
           except:
             food_parser.append("Not found")
         else:
-          ratios = process.extractOne(line.text.lower(), foods)
-          if len(ratios) > 0 and ratios[1] > 89:
-            try:
-              food_parser.append(ratios[0])
-            except:
-              food_parser.append("Not found")
-          else:
-            food_parser.append("Not found")
+          food_parser.append("Not found")
+          # ratios = process.extractOne(line.text.lower(), foods)
+          # if len(ratios) > 0 and ratios[1] > 89:
+          #   try:
+          #     food_parser.append(ratios[0])
+          #   except:
+          #     food_parser.append("Not found")
+          # else:
+          #   food_parser.append("Not found")
 
   data['food_match'] = food_parser
 
