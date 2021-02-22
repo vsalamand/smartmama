@@ -33,7 +33,7 @@ def recipe():
       id = int(request.args['id'])
   else:
       return "Error: No id field provided. Please specify an id."
-  data = requests.get('https://www.clubmama.co/api/v1/get_recipe?id={}'.format(id)).content
+  data = requests.get('https://www.supernet.fr/api/v1/get_recipe?id={}'.format(id)).content
   # data = requests.get('http://localhost:3000/api/v1/get_recipe?id={}'.format(id)).content
   recipe = json.loads(data)
   results = match(recipe).to_dict(orient='records')

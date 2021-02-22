@@ -16,12 +16,12 @@ import requests
 import json
 
 def get_foods():
-  foods = requests.get('https://www.clubmama.co/api/v1/get_foods').content
+  foods = requests.get('https://www.supernet.fr/api/v1/get_foods', verify=False).content
   foods = json.loads(foods)
   return foods['foods']
 
 def get_units_dictionnary():
-  units = requests.get('https://www.clubmama.co/api/v1/get_units').content
+  units = requests.get('https://www.supernet.fr/api/v1/get_units', verify=False).content
   units = json.loads(units)
   units = units['units']
   units_dict = {unit: [unit] for unit in units}
